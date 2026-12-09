@@ -2,14 +2,14 @@ import { LitElement, html, css } from 'lit-element';
 import { styles } from 'wgnhs-common';
 
 const pdfjsLib = window['pdfjs-dist/build/pdf'];
+const TOGGLE_EVENT = 'toggle-pdf-panel';
 
 export class PdfView extends LitElement {
 
   static get properties() {
     return {
       pdfsrc: {
-        type: String,
-        attribute: false
+        type: String
       },
       rotate: {
         type: Number
@@ -24,8 +24,23 @@ export class PdfView extends LitElement {
       preserveZoom: {
         type: Boolean,
         attribute: 'preserve-zoom'
+      },
+      imgsrc: {
+        type: String
       }
     };
+  }
+  
+  constructor() {
+    console.log("hello from pdf view");
+    super();
+    //this.images = [];
+    this.rotate = PdfView.INITIAL_ROTATE;
+    console.log("initial rotate is")
+    console.log(this.rotate);
+    console.log(typeof this.rotate);
+    this.zoom = PdfView.INITIAL_ZOOM;
+    this.imgsrc = null;
   }
 
   static get styles() {
@@ -39,7 +54,11 @@ export class PdfView extends LitElement {
       grid-column-template: 1fr;
       grid-gap: var(--border-radius);
       justify-content: center;
-      overflow: auto;
+    }
+    .content {
+      max-width: 100%;
+      padding: var(--border-radius);
+      box-sizing: border-box;
     }
     .controls {
       display: grid;
@@ -68,79 +87,99 @@ export class PdfView extends LitElement {
       color: var(--el-color-hover, var(--palette-900));
     }
     [data-closed] {
-      visibility: hidden;
+      display: none;
     }
     `];
   }
 
-    constructor() {
-      console.log("hello from pdf view");
-      super();
-      //this.images = [];
-      this.rotate = PDFViewPanel.INITIAL_ROTATE;
-      this.zoom = PDFViewPanel.INITIAL_ZOOM;
-    }
-  
+  render() {
+    console.log("render viewer")
+      return html`
+        <div class="controls">
+          <button class="control" @click=${this.hide}><i class="material-icons" title="Hide">close</i></button>
+          <button class="control" @click=${this.zoomIn} ?disabled=${this.isMaxZoom}><i class="material-icons" title="Zoom In">zoom_in</i></button>
+          <button class="control" @click=${this.zoomOut} ?disabled=${this.isMinZoom}><i class="material-icons" title="Zoom Out">zoom_out</i></button>
+          <button class="control" @click=${this.rotateLeft}><i class="material-icons" title="Rotate Left">rotate_left</i></button>
+          <button class="control" @click=${this.rotateRight}><i class="material-icons" title="Rotate Right">rotate_right</i></button>
+        </div>
+        <app-spinner ?data-closed=${this.imgsrc}></app-spinner>
+        <div class="container" ?data-closed=${!this.imgsrc}>
+          <img class="content"
+          src="${this.imgsrc}"
+          style="${this.contentTransform}" />
+          <slot></slot>
+        </div>
+        `;
+    
+  }
+
   static get MOD_ROTATE() {
-      return 4;
-    }
-  
-    static get INITIAL_ROTATE() {
-      return 0;
-    }
-  
-    get rotate() {
-      return this._rotate;
-    }
-    set rotate(val) {
-      const old = this.rotate;
-      let rot = Math.round(val) + PDFViewPanel.MOD_ROTATE;
-      this._rotate = (rot % PDFViewPanel.MOD_ROTATE);
-      this.requestUpdate('rotate', old);
-    }
-  
-    rotateLeft() {
-      this.rotate -= 1;
-    }
-    rotateRight() {
-      this.rotate += 1;
-    }
-  
-    static get MAX_ZOOM() {
-      return 3;
-    }
-    get isMaxZoom() {
-      return this.zoom >= PDFViewPanel.MAX_ZOOM;
-    }
-  
-    static get MIN_ZOOM() {
-      return 0.5;
-    }
-    get isMinZoom() {
-      return this.zoom <= PDFViewPanel.MIN_ZOOM;
-    }
-  
-    static get INITIAL_ZOOM() {
-      return 1;
-    }
-  
-    get zoom() {
+    return 4;
+  }
+
+  static get INITIAL_ROTATE() {
+    return 0;
+  }
+
+  get rotate() {
+    return this._rotate;
+  }
+
+  set rotate(val) {
+    console.log("set rotate")
+
+    console.log(this.rotate);
+    const old = this.rotate;
+    let rot = Math.round(val) + PdfView.MOD_ROTATE;
+    this._rotate = (rot % PdfView.MOD_ROTATE);
+    this.requestUpdate('rotate', old);
+  }
+
+  rotateLeft() {
+    this.rotate -= 1;
+  }
+
+  rotateRight() {
+    this.rotate += 1;
+  }
+
+  static get MAX_ZOOM() {
+    return 3;
+  }
+  get isMaxZoom() {
+    return this.zoom >= PdfView.MAX_ZOOM;
+  }
+
+  static get MIN_ZOOM() {
+    return 0.5;
+  }
+  get isMinZoom() {
+    return this.zoom <= PdfView.MIN_ZOOM;
+  }
+
+  static get INITIAL_ZOOM() {
+    return 1;
+  }
+
+  get zoom() {
       return this._zoom;
     }
-    set zoom(val) {
-      const old = this.zoom;
-      this._zoom = Math.min(Math.max(val, PDFViewPanel.MIN_ZOOM), PDFViewPanel.MAX_ZOOM);
-      this.requestUpdate('zoom', old);
-    }
-  
-    zoomIn() {
+
+  set zoom(val) {
+    const old = this.zoom;
+    this._zoom = Math.min(Math.max(val, PdfView.MIN_ZOOM), PdfView.MAX_ZOOM);
+    this.requestUpdate('zoom', old);
+  }
+
+  zoomIn() {
       this.zoom += 0.25;
     }
-    zoomOut() {
-      this.zoom -= 0.25;
-    }
-  
-    get translate() {
+
+  zoomOut() {
+    this.zoom -= 0.25;
+  }
+
+  get translate() {
       let result = {
         x: 0,
         y: 0
@@ -152,33 +191,45 @@ export class PdfView extends LitElement {
       return result;
     }
 
-    get contentTransform() {
-      let rot = this.rotate / PDFViewPanel.MOD_ROTATE;
-      let zoom = this.zoom;
-      let fix = this.translate;
-      let result = `
-        transform-origin: top left;
-        transform: rotate(${rot}turn) translate(-${fix.x}%, -${fix.y}%) scale(${zoom})
-        `;
+  get contentTransform() {
+    console.log("content transform rotate");
+    console.log(typeof this.rotate);
+    console.log(this.rotate);
+    let rot = this.rotate / PdfView.MOD_ROTATE;
+    let zoom = this.zoom;
+    let fix = this.translate;
+    let result = `
+      transform-origin: top left;
+      transform: rotate(${rot}turn) translate(-${fix.x}%, -${fix.y}%) scale(${zoom})
+      `;
 
-      return result;
+    return result;
+  }
+  show(url) {
+    // console.log('show', url);
+    this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
+      {bubbles: true, composed: true, detail: {url, closed: false}}));
+    this.pdfsrc = url;
+    if (!this.preserveRotate) {
+      this.rotate = PdfView.INITIAL_ROTATE;
     }
-  
-  get imgsrc() {
-      console.log(this.cache[this.pdfsrc]);
-      return this.cache[this.pdfsrc];
+    if (!this.preserveZoom) {
+      this.zoom = PdfView.INITIAL_ZOOM;
     }
-  
-  get imageTag() {
-    return (!this.imgsrc)?'':html`
-    <img class="content"
-      src="${this.imgsrc}"
-      style="${this.contentTransform}" />
-    `;
   }
 
-  render(url, panel) {
+  hide() {
+    console.log('hide');
+    this.sourceData = null;
+    this.displayType = null;
+    this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
+      {bubbles: true, composed: true, detail: {closed: true}}));
+  }
+    
+  async _renderPdfToImage(url) {
     console.log("pdf renderer");
+    console.log("pdfsrc is:");
+    console.log(url);
     if (url){
       console.log("rendering pdf");
       let canvasEl = document.createElement('canvas');
@@ -207,27 +258,25 @@ export class PdfView extends LitElement {
         var renderTask = page.render(renderContext);
         return renderTask.promise;
       }).then(function () {
-        // console.log('Page rendered');
+        console.log('Page rendered');
         let durl = canvasEl.toDataURL();
+        console.log(durl);
         return durl;
       });
-    } 
-    console.log("render viewer")
-    return html`
-    <div class="controls">
-      <button class="control" @click=${this.hide}><i class="material-icons" title="Hide">close</i></button>
-      <button class="control" @click=${this.zoomIn} ?disabled=${this.isMaxZoom}><i class="material-icons" title="Zoom In">zoom_in</i></button>
-      <button class="control" @click=${this.zoomOut} ?disabled=${this.isMinZoom}><i class="material-icons" title="Zoom Out">zoom_out</i></button>
-      <button class="control" @click=${this.rotateLeft}><i class="material-icons" title="Rotate Left">rotate_left</i></button>
-      <button class="control" @click=${this.rotateRight}><i class="material-icons" title="Rotate Right">rotate_right</i></button>
-    </div>
-    <app-spinner ?data-closed=${this.imgsrc}></app-spinner>
-    <div class="container" ?data-closed=${!this.imgsrc}>
-      ${this.imageTag}
-      <slot></slot>
-    </div>
-    `;
+    }
   }
+
+  connectedCallback() {
+    super.connectedCallback()
+    this._renderPdfToImage(this.pdfsrc)
+    .then((result) => {
+      this.imgsrc = result;
+      this.requestUpdate();
+    });
+  }
+
+
+  
 }
 
 customElements.define('pdf-view', PdfView);

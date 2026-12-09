@@ -1,7 +1,5 @@
 import { LitElement, html, css } from 'lit-element';
 import { styles } from 'wgnhs-common';
-import { PDFRenderer } from './pdf-renderer.js';
-import { SlideRenderer } from './slide-renderer.js';
 export { AppCollapsible } from 'wgnhs-layout';
 export { ButtonLink } from 'wgnhs-layout';
 export { AppSpinner } from 'wgnhs-layout';
@@ -24,7 +22,7 @@ export class PDFViewPanel extends LitElement {
   constructor() {
     console.log("panel constructor fired");
     super();
-    this.cache = {};
+    this.viewerContent = null
     //this.renderer = new PDFRenderer();
     
   }
@@ -42,61 +40,61 @@ export class PDFViewPanel extends LitElement {
     [data-closed] {
       display: none;
     }
+    #viewer {
+      overflow: auto;
+      width: 100%;
+    }
     `];
   }
 
   render() {
     console.log("render viewer")
     return html`
-    <div class="controls">
-      <button class="control" @click=${this.hide}><i class="material-icons" title="Hide">close</i></button>
-      <button class="control" @click=${this.zoomIn} ?disabled=${this.isMaxZoom}><i class="material-icons" title="Zoom In">zoom_in</i></button>
-      <button class="control" @click=${this.zoomOut} ?disabled=${this.isMinZoom}><i class="material-icons" title="Zoom Out">zoom_out</i></button>
-      <button class="control" @click=${this.rotateLeft}><i class="material-icons" title="Rotate Left">rotate_left</i></button>
-      <button class="control" @click=${this.rotateRight}><i class="material-icons" title="Rotate Right">rotate_right</i></button>
-    </div>
-    <app-spinner ?data-closed=${this.imgsrc}></app-spinner>
-    <div class="container" ?data-closed=${!this.imgsrc}>
-      ${this.imgsrc}
-      <slot></slot>
-    </div>
+    ${this.viewerContent}
     `;
   }
 
   show(src, displayType) {
-    // console.log('show', url);
+    console.log("viewer content is");
+    console.log(this.viewerContent);
+    console.log('show', src);
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {src, displayType, closed: false}}));
     this.sourceData = src;
     this.displayType = displayType;
-    if (!this.preserveRotate) {
+    console.log("show function vars");
+    console.log(this.sourceData);
+    console.log(this.displayType);
+    console.log(this.panel);
+    if (this.sourceData && this.displayType) {
+        this.request(this.sourceData, this.displayType);
+        console.log(this.viewerContent);
+        this.requestUpdate();
+      }
+    /*if (!this.preserveRotate) {
       this.rotate = PDFViewPanel.INITIAL_ROTATE;
     }
     if (!this.preserveZoom) {
       this.zoom = PDFViewPanel.INITIAL_ZOOM;
-    }
+    }*/
   }
 
   hide() {
     // console.log('hide');
-    this.sourceData = null;
-    this.displayType = null;
+    //this.sourceData = null;
+    //this.displayType = null;
+    this.viewerContent = null;
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {closed: true}}));
-  }
-
-  _getFromCache(url) {
-    return new Promise((resolve, reject) => {
-      let result = this.cache[url];
-      if (result) {
-        resolve(result);
-      } else {
-        reject('Not in cache');
-      }
-    });
+    this.requestUpdate();
   }
 
   request(sourceData, displayType) {
+    console.log("request source data:");
+    console.log(sourceData);
+    console.log("request display type:");
+    console.log(displayType);
+    console.log(sourceData);
     if(displayType == "gallery"){
       const imageList = [
         {
@@ -118,33 +116,23 @@ export class PDFViewPanel extends LitElement {
 
       console.log(imageList);
 
-      this.cache[url] = html`<div class="container">
+      this.viewerContent = html`<div class="container">
       <gallery-view id="viewer" .images="${imageList}"></gallery-view></div>`;
     }
     if(displayType == "pdf"){
-      this.cache[url] = html`<div class="container">
-      <pdf-view id="viewer" .pdfsrc="${sourceData}"></pdf-view></div>`
+      this.viewerContent = html`<pdf-view id="viewer" pdfsrc=${sourceData}></pdf-view>`;
 
     }
-    return this._getFromCache(url).catch(() => {
-        console.log("cache miss");
-        if(url.endsWith(".pdf")){
-          console.log("setting renderer to pdf");
-          this.renderer = new PDFRenderer();
-        }
-        if(url.endsWith(".jpg")){
-          console.log("setting renderer to slide");
-          this.renderer = new SlideRenderer();
-        }
-        return this.renderer.render(url, panel).then((value) => {
-          console.log(value)
-          this.cache[url] = value;
-          this.requestUpdate('cache');
-          return value;
-      });
-    });
-  }
+    if(displayType == "pdf-multipage"){
+      console.log("pdf multipage view");
+      console.log("pdfsrc");
+      console.log(sourceData);
+      this.viewerContent = html`<pdf-view-multipage id="viewer" .pdfsrc=${sourceData}></pdf-view>`;
 
+    }
+    console.log(this.viewerContent);
+    this.requestUpdate();
+  }
 }
 customElements.define('pdf-view-panel', PDFViewPanel);
 
@@ -207,17 +195,65 @@ export class PDFViewButton extends LitElement {
     `;
   }
 
-  updated(prev) {
-    if ((prev.has('panel') || prev.has('src'))) {
-      this.handleMissingPDF();
-      if (this.panel && this.src) {
-        this.panel.request(this.src, this.displayType)
-          .then(this.handleLoadedPDF.bind(this), this.handleMissingPDF.bind(this));
+  async checkImageExistence() {
+    console.log("checking for missing image")
+    try {
+      const response = await fetch(this.src, { method: 'HEAD' });
+      // If status is 200-299, the file exists
+      if (response.ok) {
+        this.missing = false;
       }
+      this.imageExists = response.ok; 
+      this.requestUpdate();
+    } catch (error) {
+      // Network error or CORS issue
+      this.missing = true;
+    }
+    console.log(this.missing);
+  }
+
+  resetMissingImageCheck() {
+    if (!this.missing) {
+      this.missing = true;
     }
   }
 
+  handleLoadedPDF() {
+    if (this.missing) {
+      this.missing = false;
+    }
+  }
+
+  updated(prev) {
+    console.log("updated");
+    console.log(prev);
+    if ((prev.has('panel') || prev.has('src'))) {
+      //this.handleMissingPDF();
+      // add check for missing image
+      // this.checkImageExistence(this);
+      
+    }
+  }
+  
+  updateComplete(prev) {
+    console.log("Update complete");
+    if ((prev.has('panel') || prev.has('src'))) {
+    if (this.viewerContent){
+          this.handleLoadedPDF.bind(this);
+      } else {
+        this.handleMissingPDF.bind(this);
+      }
+    } 
+  }
+
   toggle(e) {
+    console.log("panel toggle");
+    console.log(e);
+    console.log("current source is");
+    console.log(this.src);
+    console.log("display type is");
+    console.log(this.displayType);
+    console.log(this.alt);
     if (this.alt) {
       this.panel.hide();
     } else {
@@ -238,7 +274,9 @@ export class PDFViewButton extends LitElement {
   }
 
   handleAlt(e) {
-    if (e.detail.url === this.src) {
+    console.log("handle alt")
+    console.log(e)
+    if (e.detail.src === this.src) {
       this.alt = true;
     } else {
       this.alt = false;
@@ -248,6 +286,7 @@ export class PDFViewButton extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this.checkImageExistence();
     this.__altHandler = this.handleAlt.bind(this);
     document.addEventListener(TOGGLE_EVENT, this.__altHandler);
   }

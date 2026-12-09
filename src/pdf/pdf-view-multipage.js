@@ -7,14 +7,10 @@ export { AppSpinner } from 'wgnhs-layout';
 
 const TOGGLE_EVENT = 'toggle-pdf-panel';
 
-export class PDFViewPanelMultipage extends LitElement {
+export class PdfViewMultipage extends LitElement {
   static get properties() {
     return {
-      previewImgSrc: {
-        type: String,
-        attribute: false
-      },
-      pdfSrc: {
+      pdfsrc: {
         type: String,
         attribute: false
       },
@@ -31,16 +27,21 @@ export class PDFViewPanelMultipage extends LitElement {
       preserveZoom: {
         type: Boolean,
         attribute: 'preserve-zoom'
+      },
+      previewImgSrc: {
+        type: String
       }
     };
   }
 
   constructor() {
+    console.log("hello from pdf multipage view");
     super();
-    this.rotate = PDFViewPanelMultipage.INITIAL_ROTATE;
-    this.zoom = PDFViewPanelMultipage.INITIAL_ZOOM;
-    this.pdfViewerOpen = false;
-    this.pdfViewerLoading = false;
+    this.rotate = PdfViewMultipage.INITIAL_ROTATE;
+    console.log("initial rotate is")
+    console.log(this.rotate);
+    console.log(typeof this.rotate);
+    this.zoom = PdfViewMultipage.INITIAL_ZOOM;
   }
 
   static get styles() {
@@ -51,7 +52,6 @@ export class PDFViewPanelMultipage extends LitElement {
       min-height: 10em;
       width: 100%;
       justify-content: center;
-      overflow: auto;
     }
     .content {
       max-width: 100%;
@@ -63,6 +63,7 @@ export class PDFViewPanelMultipage extends LitElement {
       grid-column-template: 1fr;
       grid-gap: var(--border-radius);
       position: absolute;
+      top: 0;
       right: var(--border-radius);
       margin: var(--border-radius);
       z-index: 10;
@@ -151,7 +152,7 @@ export class PDFViewPanelMultipage extends LitElement {
 
 
   render() {
-    console.log("render pdf viewer")
+    console.log("render pdf multipage viewer")
     return html`
     <div class="container" ?data-closed=${!this.previewImgSrc}>
       <div class="banner" ?data-closed=${this.pdfViewerOpen}>
@@ -181,11 +182,11 @@ export class PDFViewPanelMultipage extends LitElement {
     this.requestUpdate();
     if(this.pdfViewerOpen && !this.pdfViewerLoaded) {
       console.log("PDF URL");
-      console.log(this.pdfSrc);
+      console.log(this.pdfsrc);
       this.pdfViewerLoading = true;
       this.pdfViewerElement = html`<div class="container">
       <pdfjs-viewer-element id="viewer"
-        src="${this.pdfSrc}"
+        src="${this.pdfsrc}"
         class="right-panel positioned"
         style="height: 100dvh;"
       >
@@ -216,6 +217,13 @@ export class PDFViewPanelMultipage extends LitElement {
     }
   }
 
+  get previewImgSrc() {
+    console.log(this.pdfsrc);
+    const pdfFileName = this.pdfsrc.split(/[\\/]/).pop(); 
+    let previewFileName = pdfFileName.replace(".pdf", ".jpg");
+    return this.pdfsrc.replace(pdfFileName, "preview/"+ previewFileName);
+  }
+
   static get MOD_ROTATE() {
     return 4;
   }
@@ -229,8 +237,8 @@ export class PDFViewPanelMultipage extends LitElement {
   }
   set rotate(val) {
     const old = this.rotate;
-    let rot = Math.round(val) + PDFViewPanelMultipage.MOD_ROTATE;
-    this._rotate = (rot % PDFViewPanelMultipage.MOD_ROTATE);
+    let rot = Math.round(val) + PdfViewMultipage.MOD_ROTATE;
+    this._rotate = (rot % PdfViewMultipage.MOD_ROTATE);
     this.requestUpdate('rotate', old);
   }
 
@@ -245,14 +253,14 @@ export class PDFViewPanelMultipage extends LitElement {
     return 3;
   }
   get isMaxZoom() {
-    return this.zoom >= PDFViewPanelMultipage.MAX_ZOOM;
+    return this.zoom >= PdfViewMultipage.MAX_ZOOM;
   }
 
   static get MIN_ZOOM() {
     return 0.5;
   }
   get isMinZoom() {
-    return this.zoom <= PDFViewPanelMultipage.MIN_ZOOM;
+    return this.zoom <= PdfViewMultipage.MIN_ZOOM;
   }
 
   static get INITIAL_ZOOM() {
@@ -260,11 +268,14 @@ export class PDFViewPanelMultipage extends LitElement {
   }
 
   get zoom() {
-    return this._zoom;
+    return 
+    this._zoom;
   }
+
+
   set zoom(val) {
     const old = this.zoom;
-    this._zoom = Math.min(Math.max(val, PDFViewPanelMultipage.MIN_ZOOM), PDFViewPanelMultipage.MAX_ZOOM);
+    this._zoom = Math.min(Math.max(val, PdfViewMultipage.MIN_ZOOM), PdfViewMultipage.MAX_ZOOM);
     this.requestUpdate('zoom', old);
     console.log(this.zoom);
   }
@@ -297,7 +308,7 @@ export class PDFViewPanelMultipage extends LitElement {
   }
 
   get contentTransform() {
-    let rot = this.rotate / PDFViewPanelMultipage.MOD_ROTATE;
+    let rot = this.rotate / PdfViewMultipage.MOD_ROTATE;
     let zoom = this.zoom;
     let fix = this.translate;
     let result = `
@@ -313,12 +324,12 @@ export class PDFViewPanelMultipage extends LitElement {
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {previewUrl, closed: false}}));
     this.previewImgSrc = previewUrl;
-    this.pdfSrc = pdfUrl;
+    this.pdfsrc = pdfUrl;
     if (!this.preserveRotate) {
-      this.rotate = PDFViewPanelMultipage.INITIAL_ROTATE;
+      this.rotate = PdfViewMultipage.INITIAL_ROTATE;
     }
     if (!this.preserveZoom) {
-      this.zoom = PDFViewPanelMultipage.INITIAL_ZOOM;
+      this.zoom = PdfViewMultipage.INITIAL_ZOOM;
     }
     this.requestUpdate();
   }
@@ -332,135 +343,11 @@ export class PDFViewPanelMultipage extends LitElement {
     //this.togglePdfViewer();
     //this.previewImgSrc = null;
     //this.pdfSrc = null;
+    this.sourceData = null;
+    this.displayType = null;
     this.requestUpdate();
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {closed: true}}));
   }
 }
-customElements.define('pdf-view-panel-multipage', PDFViewPanelMultipage);
-
-export class PDFViewButtonMultipage extends LitElement {
-  static get properties() {
-    return {
-      src: {
-        type: String
-      },
-      preview: {
-        type: String
-      },
-      panel: {
-        type: Object,
-        attribute: false
-      },
-      missing: {
-        type: Boolean,
-        attribute: false
-      }
-    };
-  }
-
-  constructor() {
-    super();
-    this.missing = true;
-    this.alt = false;
-  }
-
-  static get styles() {
-    return [
-      ...styles,
-      css`
-
-    [data-closed] {
-      visibility: hidden;
-    }
-    `];
-  }
-
-  render() {
-    console.log("render buttons")
-    return html`
-    <div class="container" ?data-closed=${this.missing}>
-      <app-collapsible @open="${this.toggle}" button>
-        <span slot="header"><slot name="download-text">View/download images</slot></span>
-        <i slot="header-after" class="material-icons" title="Preview">${
-          (this.alt)?'chevron_left':'chevron_right'
-        }</i>
-      </app-collapsible>
-    </div>
-    `;
-  }
-
-  updated(prev) {
-    console.log("updated triggered");
-    console.log(prev);
-    if ((prev.has('panel') || prev.has('src'))) {
-      //console.log(this.missing);
-      //this.resetMissingImageCheck();
-      //console.log(this.missing);
-      console.log(this.panel);
-      console.log(this.preview);
-      if (this.panel && this.preview) {
-        this.checkImageExistence(this);
-      }
-      this.requestUpdate();
-    }
-  }
-
-  toggle(e) {
-    if (this.alt) {
-      this.panel.hide();
-    } else {
-      this.panel.show(this.preview, this.src);
-    }
-    this.requestUpdate();
-  }
-
-  resetMissingImageCheck() {
-    if (!this.missing) {
-      this.missing = true;
-    }
-  }
-
-  handleLoadedPDF() {
-    if (this.missing) {
-      this.missing = false;
-    }
-  }
-
-  handleAlt(e) {
-    if (e.detail.previewUrl === this.preview) {
-      this.alt = true;
-    } else {
-      this.alt = false;
-    }
-    this.requestUpdate();
-  }
-
-  async checkImageExistence() {
-    console.log("checking for missing image")
-    try {
-      const response = await fetch(this.preview, { method: 'HEAD' });
-      // If status is 200-299, the file exists
-      if (response.ok) {
-        this.missing = false;
-      }
-      this.imageExists = response.ok; 
-    } catch (error) {
-      // Network error or CORS issue
-      this.missing = true;
-    }
-    console.log(this.missing);
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    this.__altHandler = this.handleAlt.bind(this);
-    document.addEventListener(TOGGLE_EVENT, this.__altHandler);
-  }
-
-  disconnectedCallback() {
-    document.removeEventListener(TOGGLE_EVENT, this.__altHandler);
-    super.disconnectedCallback();
-  }
-}
-customElements.define('pdf-view-button-multipage', PDFViewButtonMultipage);
+customElements.define('pdf-view-multipage', PdfViewMultipage);
