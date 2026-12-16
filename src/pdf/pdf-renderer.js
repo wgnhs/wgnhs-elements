@@ -9,7 +9,8 @@ export class PdfView extends LitElement {
   static get properties() {
     return {
       pdfsrc: {
-        type: String
+        type: String,
+        reflect: true
       },
       rotate: {
         type: Number
@@ -94,6 +95,8 @@ export class PdfView extends LitElement {
 
   render() {
     console.log("render viewer")
+    console.log("pdf src is");
+    console.log(this.pdfsrc);
       return html`
         <div class="controls">
           <button class="control" @click=${this.hide}><i class="material-icons" title="Hide">close</i></button>
@@ -206,6 +209,7 @@ export class PdfView extends LitElement {
     return result;
   }
   show(url) {
+    console.log("this is the pdf renderer show")
     // console.log('show', url);
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {url, closed: false}}));
@@ -266,7 +270,9 @@ export class PdfView extends LitElement {
     }
   }
 
-  connectedCallback() {
+   connectedCallback() {
+    console.log("connected callback fired");
+    console.log(this.pdfsrc);
     super.connectedCallback()
     this._renderPdfToImage(this.pdfsrc)
     .then((result) => {
@@ -274,6 +280,30 @@ export class PdfView extends LitElement {
       this.requestUpdate();
     });
   }
+
+  attributeChangedCallback(name, oldval, newval) {
+    console.log('attribute change: ', name, oldval, newval);
+    console.log(this.pdfsrc);
+    super.attributeChangedCallback(name, oldval, newval);
+    if (oldval && (newval != oldval)){
+      this.pdfsrc = newval;
+      this._renderPdfToImage(this.pdfsrc)
+      .then((result) => {
+        this.imgsrc = result;
+        this.requestUpdate();
+      });
+    }
+  }
+
+ /*attributeChangedCallback() {
+    console.log("attribute changed callback")
+    super.attributeChangedCallback()
+    this._renderPdfToImage(this.pdfsrc)
+    .then((result) => {
+      this.imgsrc = result;
+      this.requestUpdate();
+    });
+  }*/
 
 
   

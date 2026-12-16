@@ -67,9 +67,9 @@ export class PDFViewPanel extends LitElement {
     console.log(this.displayType);
     console.log(this.panel);
     if (this.sourceData && this.displayType) {
-        this.request(this.sourceData, this.displayType);
+        console.log("updating viewer content");
+        this.request();
         console.log(this.viewerContent);
-        this.requestUpdate();
       }
     /*if (!this.preserveRotate) {
       this.rotate = PDFViewPanel.INITIAL_ROTATE;
@@ -83,20 +83,23 @@ export class PDFViewPanel extends LitElement {
     // console.log('hide');
     //this.sourceData = null;
     //this.displayType = null;
+    const viewerEl = this.shadowRoot.getElementById('viewer');
+    //const viewerEl = "blah";
+    console.log("viewer el");
+    console.log(viewerEl);
     this.viewerContent = null;
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {closed: true}}));
     this.requestUpdate();
   }
 
-  request(sourceData, displayType) {
+  request() {
     console.log("request source data:");
-    console.log(sourceData);
+    console.log(this.sourceData);
     console.log("request display type:");
-    console.log(displayType);
-    console.log(sourceData);
-    if(displayType == "gallery"){
-      const imageList = [
+    console.log(this.displayType);
+    if(this.displayType == "gallery"){
+      this.sourceData = [
         {
           src: "https://data.wgnhs.wisc.edu/thin-section-photos/1xpl.jpg",
           thumb: "https://data.wgnhs.wisc.edu/thin-section-photos/1ppl.jpg",
@@ -117,20 +120,21 @@ export class PDFViewPanel extends LitElement {
       console.log(imageList);
 
       this.viewerContent = html`<div class="container">
-      <gallery-view id="viewer" .images="${imageList}"></gallery-view></div>`;
+      <gallery-view id="viewer" .images="${this.sourceData}"></gallery-view></div>`;
     }
-    if(displayType == "pdf"){
-      this.viewerContent = html`<pdf-view id="viewer" pdfsrc=${sourceData}></pdf-view>`;
+    if(this.displayType == "pdf"){
+      this.viewerContent = html`<pdf-view id="viewer" pdfsrc=${this.sourceData}></pdf-view>`;
 
     }
-    if(displayType == "pdf-multipage"){
+    if(this.displayType == "pdf-multipage"){
       console.log("pdf multipage view");
       console.log("pdfsrc");
       console.log(sourceData);
-      this.viewerContent = html`<pdf-view-multipage id="viewer" .pdfsrc=${sourceData}></pdf-view>`;
+      this.viewerContent = html`<pdf-view-multipage id="viewer" .pdfsrc=${this.sourceData}></pdf-view>`;
 
     }
     console.log(this.viewerContent);
+    
     this.requestUpdate();
   }
 }
