@@ -285,7 +285,8 @@ export class PdfView extends LitElement {
     console.log('attribute change: ', name, oldval, newval);
     console.log(this.pdfsrc);
     super.attributeChangedCallback(name, oldval, newval);
-    if (oldval && (newval != oldval)){
+    if (name == "pdfsrc" && oldval && (newval != oldval)){
+      this.imgsrc = null;
       this.pdfsrc = newval;
       this._renderPdfToImage(this.pdfsrc)
       .then((result) => {
@@ -294,18 +295,6 @@ export class PdfView extends LitElement {
       });
     }
   }
-
- /*attributeChangedCallback() {
-    console.log("attribute changed callback")
-    super.attributeChangedCallback()
-    this._renderPdfToImage(this.pdfsrc)
-    .then((result) => {
-      this.imgsrc = result;
-      this.requestUpdate();
-    });
-  }*/
-
-
   
 }
 

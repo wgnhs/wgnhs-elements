@@ -349,5 +349,20 @@ export class PdfViewMultipage extends LitElement {
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {closed: true}}));
   }
+
+ /*attributeChangedCallback(name, oldval, newval) {
+    console.log('attribute change: ', name, oldval, newval);
+    console.log(this.pdfsrc);
+    super.attributeChangedCallback(name, oldval, newval);
+    if (name == "pdfsrc" && oldval && (newval != oldval)){
+      this.imgsrc = null;
+      this.pdfsrc = newval;
+      this._renderPdfToImage(this.pdfsrc)
+      .then((result) => {
+        this.imgsrc = result;
+        this.requestUpdate();
+      });
+    }
+  }*/
 }
 customElements.define('pdf-view-multipage', PdfViewMultipage);

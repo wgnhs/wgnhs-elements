@@ -20,11 +20,8 @@ export class PDFViewPanel extends LitElement {
   }
 
   constructor() {
-    console.log("panel constructor fired");
     super();
     this.viewerContent = null
-    //this.renderer = new PDFRenderer();
-    
   }
 
   static get styles() {
@@ -71,22 +68,9 @@ export class PDFViewPanel extends LitElement {
         this.request();
         console.log(this.viewerContent);
       }
-    /*if (!this.preserveRotate) {
-      this.rotate = PDFViewPanel.INITIAL_ROTATE;
-    }
-    if (!this.preserveZoom) {
-      this.zoom = PDFViewPanel.INITIAL_ZOOM;
-    }*/
   }
 
   hide() {
-    // console.log('hide');
-    //this.sourceData = null;
-    //this.displayType = null;
-    const viewerEl = this.shadowRoot.getElementById('viewer');
-    //const viewerEl = "blah";
-    console.log("viewer el");
-    console.log(viewerEl);
     this.viewerContent = null;
     this.dispatchEvent(new CustomEvent(TOGGLE_EVENT,
       {bubbles: true, composed: true, detail: {closed: true}}));
@@ -117,8 +101,7 @@ export class PDFViewPanel extends LitElement {
         }
       ];
 
-      console.log(imageList);
-
+      console.log(this.sourceData);
       this.viewerContent = html`<div class="container">
       <gallery-view id="viewer" .images="${this.sourceData}"></gallery-view></div>`;
     }
@@ -129,12 +112,11 @@ export class PDFViewPanel extends LitElement {
     if(this.displayType == "pdf-multipage"){
       console.log("pdf multipage view");
       console.log("pdfsrc");
-      console.log(sourceData);
+      console.log(this.sourceData);
       this.viewerContent = html`<pdf-view-multipage id="viewer" .pdfsrc=${this.sourceData}></pdf-view>`;
 
     }
     console.log(this.viewerContent);
-    
     this.requestUpdate();
   }
 }
@@ -206,25 +188,31 @@ export class PDFViewButton extends LitElement {
       // If status is 200-299, the file exists
       if (response.ok) {
         this.missing = false;
+      } else {
+        this.missing = true;
       }
-      this.imageExists = response.ok; 
       this.requestUpdate();
     } catch (error) {
       // Network error or CORS issue
       this.missing = true;
+      this.requestUpdate();
     }
     console.log(this.missing);
-  }
-
-  resetMissingImageCheck() {
-    if (!this.missing) {
-      this.missing = true;
-    }
   }
 
   handleLoadedPDF() {
     if (this.missing) {
       this.missing = false;
+    }
+  }
+
+  attributeChangedCallback(name, oldval, newval) {
+    console.log('attribute change: ', name, oldval, newval);
+    console.log(this.src);
+    super.attributeChangedCallback(name, oldval, newval);
+    if (name == "src" && oldval && (newval != oldval)){
+      console.log("src updated. checking image existence")
+      this.checkImageExistence(this);
     }
   }
 
@@ -237,17 +225,6 @@ export class PDFViewButton extends LitElement {
       // this.checkImageExistence(this);
       
     }
-  }
-  
-  updateComplete(prev) {
-    console.log("Update complete");
-    if ((prev.has('panel') || prev.has('src'))) {
-    if (this.viewerContent){
-          this.handleLoadedPDF.bind(this);
-      } else {
-        this.handleMissingPDF.bind(this);
-      }
-    } 
   }
 
   toggle(e) {
@@ -262,18 +239,6 @@ export class PDFViewButton extends LitElement {
       this.panel.hide();
     } else {
       this.panel.show(this.src, this.displayType);
-    }
-  }
-
-  handleMissingPDF() {
-    if (!this.missing) {
-      this.missing = true;
-    }
-  }
-
-  handleLoadedPDF() {
-    if (this.missing) {
-      this.missing = false;
     }
   }
 
