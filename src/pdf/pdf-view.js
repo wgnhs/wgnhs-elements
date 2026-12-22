@@ -83,27 +83,8 @@ export class PDFViewPanel extends LitElement {
     console.log("request display type:");
     console.log(this.displayType);
     if(this.displayType == "gallery"){
-      this.sourceData = [
-        {
-          src: "https://data.wgnhs.wisc.edu/thin-section-photos/1xpl.jpg",
-          thumb: "https://data.wgnhs.wisc.edu/thin-section-photos/1ppl.jpg",
-          alt: "thin section thumbnail"
-        },
-        {
-          src: "https://data.wgnhs.wisc.edu/thin-section-photos/1xpl.jpg",
-          thumb: "https://data.wgnhs.wisc.edu/thin-section-photos/1ppl.jpg",
-          alt: "thin section thumbnail"
-        },
-        {
-          src: "https://data.wgnhs.wisc.edu/thin-section-photos/1xpl.jpg",
-          thumb: "https://data.wgnhs.wisc.edu/thin-section-photos/1ppl.jpg",
-          alt: "thin section thumbnail"
-        }
-      ];
-
       console.log(this.sourceData);
-      this.viewerContent = html`<div class="container">
-      <gallery-view id="viewer" .images="${this.sourceData}"></gallery-view></div>`;
+      this.viewerContent = html`<gallery-view id="viewer" .images="${this.sourceData}"></gallery-view>`;
     }
     if(this.displayType == "pdf"){
       this.viewerContent = html`<pdf-view id="viewer" pdfsrc=${this.sourceData}></pdf-view>`;
@@ -126,6 +107,9 @@ export class PDFViewButton extends LitElement {
   static get properties() {
     return {
       src: {
+        type: String
+      },
+      download: {
         type: String
       },
       displayType: {
@@ -167,7 +151,7 @@ export class PDFViewButton extends LitElement {
     console.log("render pdf buttons")
     return html`
     <div class="container" ?data-closed=${this.missing}>
-      <button-link href="${this.src}" target="_blank" download>
+      <button-link href="${this.download}" target="_blank" download>
         <i slot="content-before" class="material-icons" title="Download">save_alt</i>
         <span slot="content"><slot name="download-text">Download</slot></span>
       </button-link>
@@ -183,8 +167,15 @@ export class PDFViewButton extends LitElement {
 
   async checkImageExistence() {
     console.log("checking for missing image")
+    console.log(this.src);
+    let imageUrl = this.src
+    if (this.displayType == "gallery") {
+      imageUrl = Object.values(this.src)[0]['ppl']
+    }
+    console.log(this.displayType)
+    console.log(imageUrl);
     try {
-      const response = await fetch(this.src, { method: 'HEAD' });
+      const response = await fetch(imageUrl, { method: 'HEAD' });
       // If status is 200-299, the file exists
       if (response.ok) {
         this.missing = false;

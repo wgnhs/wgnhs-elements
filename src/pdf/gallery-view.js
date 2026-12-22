@@ -11,6 +11,9 @@ export class GalleryView extends LitElement {
       selectedImage: {
         type: Object,
         state: true
+      },
+      bothImages: {
+        type: Boolean
       }
     };
   }
@@ -123,13 +126,12 @@ export class GalleryView extends LitElement {
     }
 
       /* styling for webkit (safari) and / blink (chrome) */
-     input[type='range'] ::-webkit-slider-thumb {
+     input[type='range']::-webkit-slider-thumb {
       appearance: none;
       height: 40px;
       width: 40px;
       background: oklch(0.8653 0.1781 96.43);
       cursor: pointer;
-      
       background-repeat: no-repeat;
       background-position: center;
       background-size: 80%;
@@ -137,7 +139,7 @@ export class GalleryView extends LitElement {
       }
     
       /* all the same stuff for firefox */
-    input[type='range'] ::-moz-range-thumb {
+    input[type='range']::-moz-range-thumb {
       appearance: none;
       height: 40px;
       width: 40px;
@@ -158,33 +160,78 @@ export class GalleryView extends LitElement {
     super();
     //this.images = [];
     this.selectedImage = null;
+    this.bothImages = null;
   }
 
   _openLightbox(img) {
-    this.selectedImage = img;
+    if(img.ppl && img.xpl) {
+      console.log("both images")
+      this.bothImages = true;
+      this.selectedImage = img;
+    } else {
+      console.log("not both images")
+      this.bothImages = false;
+      this.selectedImage = img;
+    }
   }
 
   _closeLightbox() {
     this.selectedImage = null;
+    this.bothImages = null;
   }
 
 handleSliderInput(e){
   this.style.setProperty('--pos', e.target.value + "%");
 }
 
+async _checkExists(url){
+  try {
+      const response = await fetch(url, { method: 'HEAD' });
+      // If status is 200-299, the file exists
+      if (response.ok) {
+        return true
+      } else {
+        return false
+      }
+    } catch (error) {
+      return false;
+    }
+}
+
+async _removeMissingImages(images){
+  let cleanedImages = []
+  Object.values(images).map( async(img) => {
+      const ppl_exists = await this._checkExists(img.ppl);
+      const xpl_exists = await this._checkExists(img.xpl);
+      if(!ppl_exists){
+        delete img.ppl;
+        delete img.ppl_thumb;
+
+      }
+      if(!xpl_exists) {
+        console.log("xpl does not exist") 
+        delete img.xpl;
+        delete img.xpl_thumb;
+      }
+    cleanedImages.push(img)
+  });
+  return cleanedImages;
+}
+
 render() {
+  console.log("render gallery")
   console.log(this.images);
     return html`
       <div class="grid">
-        ${this.images.map(
+        ${Object.values(this.images).map(
           (img) => html`
             <button
               class="thumb-btn"
               @click=${() => this._openLightbox(img)}
-              aria-label="View ${img.alt || 'image'}"
+              aria-label="View slide ID ${img.alt || 'image'}"
             >
               <img
-                src=${img.thumb || img.src}
+                src=${img.ppl_thumb}
                 alt=${img.alt || ''}
                 loading="lazy"
               />
@@ -192,7 +239,6 @@ render() {
           `
         )}
       </div>
-
       ${this.selectedImage
         ? html`
             <div class="lightbox">
@@ -204,22 +250,37 @@ render() {
                 &times;
               </button>
               <div class="wrapper">
-                <div class="before">
-                  <img src=${this.selectedImage.src} />
+                ${this.bothImages
+                ? html`<div class="before">
+                  <img src=${this.selectedImage.ppl} />
                 </div>
                 <div class="after">
-                  <img src=${this.selectedImage.thumb} />
+                  <img src=${this.selectedImage.xpl} />
                 </div>
-                <input type="range" step="1" @input=${this.handleSliderInput}/>
+                <input type="range" step="1" @input=${this.handleSliderInput}/>`
+                : html`<img src=${this.selectedImage.ppl || this.selectedImage.xpl} />`}
               </div>
               ${this.selectedImage.alt
-                ? html`<p class="caption">${this.selectedImage.alt}</p>`
+                ? html`<p class="caption">Slide ID ${this.selectedImage.alt}</p>`
                 : ''}
             </div>
           `
         : ''}
-    `;
+      `;
   }
+
+ /* connectedCallback() {
+    console.log("connected callback fired");
+    console.log(this.images);
+    super.connectedCallback()
+    this._removeMissingImages(this.images).then((result) => {
+      this.images = result;
+
+    });
+    this.requestUpdate();
+    console.log("Updated images");
+    console.log(this.images);
+  }*/
 }
 
 customElements.define('gallery-view', GalleryView);
